@@ -41,7 +41,7 @@ dependencies:
   fl_chart: ^1.1.1
   cached_network_image: ^3.4.1
   socket_io_client: ^3.1.4
-  google_fonts: ^6.1.0
+  google_fonts: ^8.0.1
   intl: ^0.19.0
   equatable: ^2.0.5
   lottie: ^3.1.0
@@ -64,9 +64,10 @@ dev_dependencies:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "assets/icon/foreground.png"
+  image_path: "assets/logo/image_clean.png"
   adaptive_icon_background: "#0B1F3A"
-  adaptive_icon_foreground: "assets/icon/foreground.png"
+  adaptive_icon_foreground: "assets/logo/image_clean.png"
+  scale: 1.50
   remove_alpha_ios: true
   min_sdk_android: 21
 

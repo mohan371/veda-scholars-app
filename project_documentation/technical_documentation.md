@@ -54,3 +54,4 @@ The system follows a client-server architecture with a RESTful API and WebSocket
 ## 6. Configuration
 - **Client:** `lib/core/config/app_config.dart` manages environment constants.
 - **Server:** `.env` file manages secrets (PORT, MONGODB_URI, JWT_SECRET).
+flutter build apk --release
