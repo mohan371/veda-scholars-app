@@ -1,5 +1,7 @@
+import '../config/app_config.dart';
+
 class ApiConstants {
-  // Use 10.0.2.2 for Android Emulator, localhost for iOS/Web
-  static const String baseUrl = 'http://10.0.2.2:5000/api';
-  static const String socketUrl = 'http://10.0.2.2:5000';
+  // Proxied to AppConfig for single source of truth
+  static String get baseUrl => AppConfig.baseUrl;
+  static String get socketUrl => AppConfig.socketUrl;
 }

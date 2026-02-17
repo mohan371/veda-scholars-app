@@ -9,7 +9,7 @@ import 'features/application/presentation/application_provider.dart';
 import 'features/dashboard/presentation/admin_provider.dart';
 import 'features/notification/presentation/notification_provider.dart';
 import 'features/subscription/presentation/subscription_provider.dart';
-import 'features/chat/presentation/chat_provider.dart';
+
 import 'features/support/presentation/support_provider.dart';
 import 'splash_screen.dart';
 
@@ -24,8 +24,7 @@ void main() {
         ChangeNotifierProvider(create: (_) => AdminProvider()),
         ChangeNotifierProvider(create: (_) => NotificationProvider()),
         ChangeNotifierProvider(create: (_) => SubscriptionProvider()),
-        ChangeNotifierProvider(create: (_) => ChatProvider()),
-        ChangeNotifierProvider(create: (_) => SupportProvider()),
+        ChangeNotifierProvider(create: (_) => SupportProvider()), // New Support System
       ],
       child: const VedaScholarsApp(),
     ),

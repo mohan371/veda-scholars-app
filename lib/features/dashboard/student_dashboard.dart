@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import '../university/presentation/university_provider.dart';
 import '../application/presentation/application_provider.dart';
 import '../auth/presentation/auth_provider.dart';
+import '../chat/presentation/chat_provider.dart';
+import '../chat/presentation/chat_screen.dart';
 
 class StudentDashboard extends StatefulWidget {
   const StudentDashboard({super.key});
@@ -30,6 +32,11 @@ class _StudentDashboardState extends State<StudentDashboard> {
       appBar: AppBar(
         title: const Text('Student Dashboard'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.chat_bubble_outline),
+            tooltip: 'Support Chat',
+            onPressed: () => _openSupportChat(context),
+          ),
           IconButton(
             icon: const Icon(Icons.logout),
             onPressed: () => Provider.of<AuthProvider>(context, listen: false).logout(),
@@ -127,5 +134,29 @@ class _StudentDashboardState extends State<StudentDashboard> {
         ],
       ),
     );
+  }
+
+  void _openSupportChat(BuildContext context) async {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final chatProvider = Provider.of<ChatProvider>(context, listen: false);
+    
+    try {
+      final chatId = await chatProvider.startSupportChat(authProvider.user!.id);
+      if (chatId != null && context.mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ChatScreen(
+              conversationId: chatId,
+              title: 'Support Chat',
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+      }
+    }
   }
 }

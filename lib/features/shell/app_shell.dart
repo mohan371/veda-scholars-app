@@ -13,9 +13,11 @@ import '../university/presentation/university_management_screen.dart';
 import '../notification/presentation/notification_provider.dart';
 import '../notification/presentation/notification_screen.dart';
 import '../subscription/presentation/subscription_screen.dart';
-import '../chat/presentation/chat_screen.dart';
+
 import '../admin/presentation/admin_dashboard_screen.dart';
-import '../admin/presentation/admin_support_dashboard.dart';
+import '../support/presentation/admin_support_screen.dart';
+import '../support/presentation/support_chat_screen.dart';
+import '../support/presentation/support_provider.dart';
 import '../admin/presentation/admin_users_screen.dart';
 
 // Base Shell with Scaffold & Bottom Nav
@@ -166,12 +168,10 @@ class _BaseShellState extends State<BaseShell> {
           IconButton(
             icon: const Icon(Icons.chat_bubble_outline, color: Colors.blue),
             onPressed: () {
-               // Open Chat with a mock support user ID
                Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => const ChatScreen(
-                  targetUserId: '65d4b8e9f9a1b2c3d4e5f6g7', // Mock Reviewer/Admin ID
-                  targetUserName: 'Veda Support',
+                MaterialPageRoute(builder: (_) => const SupportChatScreen(
+                  title: 'Veda Support',
                 )),
               );
             },
@@ -276,7 +276,7 @@ class PartnerShell extends StatelessWidget {
         HomeScreen(),
         UniversityManagementScreen(), // Replaced placeholder
         StudentsScreen(),
-        ContactScreen(),
+        SupportChatScreen(title: 'Support'),
       ],
       titles: [
         "Partner Dashboard",
@@ -304,7 +304,7 @@ class AdminShell extends StatelessWidget {
       pages: [
         AdminDashboardScreen(),
         AdminUsersScreen(), // Keeping existing User Management
-        AdminSupportDashboard(),
+        AdminSupportScreen(), // NEW Support System
         UniversityListScreen(),
       ],
       titles: [

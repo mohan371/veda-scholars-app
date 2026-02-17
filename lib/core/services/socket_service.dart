@@ -1,17 +1,9 @@
 import 'package:socket_io_client/socket_io_client.dart' as IO;
 import 'package:flutter/foundation.dart';
+import '../config/app_config.dart';
 
 /// Production-grade Socket Service - Singleton Pattern
-/// 
-/// Features:
-/// - Proper singleton implementation
-/// - Connection state management
-/// - Auto-reconnect
-/// - Message acknowledgment
-/// - Error handling
-/// - Memory leak prevention
 class SocketService {
-  // Singleton instance
   static final SocketService _instance = SocketService._internal();
   factory SocketService() => _instance;
   SocketService._internal();
@@ -20,166 +12,123 @@ class SocketService {
   bool _isInitialized = false;
   String? _currentUserId;
   
-  // Connection state
   bool get isConnected => _socket?.connected ?? false;
   bool get isInitialized => _isInitialized;
   
-  // Base URL - use environment variable in production
-  final String _baseUrl = kDebugMode 
-      ? 'http://10.0.2.2:5000'  // Android emulator
-      : 'https://your-production-url.com';
+  // Base URL from AppConfig
+  final String _baseUrl = AppConfig.socketUrl;
 
-  /// Initialize socket connection
-  /// Call this ONCE after user login
-  void init(String userId, {String? tenantId}) {
-    if (_isInitialized && _currentUserId == userId) {
-      debugPrint('SocketService: Already initialized for user $userId');
-      return;
-    }
+  void init(String userId, {String? tenantId, String? userRole}) {
+    if (_isInitialized && _currentUserId == userId) return;
 
     _currentUserId = userId;
     
-    // Disconnect existing socket if any
-    if (_socket != null) {
-      _socket!.dispose();
-    }
+    if (_socket != null) _socket!.dispose();
 
-    debugPrint('SocketService: Initializing for user $userId');
+    if (!AppConfig.isProduction) {
+      debugPrint('SocketService: Initializing for user $userId to $_baseUrl');
+    }
 
     _socket = IO.io(
       _baseUrl,
       <String, dynamic>{
         'transports': ['websocket'],
-        'autoConnect': false,
+        'autoConnect': true,
         'reconnection': true,
         'reconnectionAttempts': 5,
-        'reconnectionDelay': 1000,
+        'reconnectionDelay': 2000,
+        if (tenantId != null) 'query': {'tenantId': tenantId},
       },
     );
 
-    // Connection handlers
     _socket!.onConnect((_) {
-      debugPrint('✅ Socket Connected: ${_socket!.id}');
+      if (!AppConfig.isProduction) debugPrint('✅ Socket Connected: ${_socket!.id}');
       _isInitialized = true;
       
-      // Join user room
-      _socket!.emit('join', {'userId': userId});
+      _socket!.emit('join', userId);
       
-      // Join tenant room if available
-      if (tenantId != null) {
-        _socket!.emit('join_tenant', {'tenantId': tenantId});
+      if (userRole == 'admin') {
+        _socket!.emit('join_admin');
       }
     });
 
     _socket!.onDisconnect((_) {
-      debugPrint('❌ Socket Disconnected');
+      if (!AppConfig.isProduction) debugPrint('❌ Socket Disconnected');
       _isInitialized = false;
     });
 
-    _socket!.onReconnect((_) {
-      debugPrint('🔄 Socket Reconnected');
-      // Re-join rooms
-      if (_currentUserId != null) {
-        _socket!.emit('join', {'userId': _currentUserId});
-      }
-      if (tenantId != null) {
-        _socket!.emit('join_tenant', {'tenantId': tenantId});
-      }
-    });
-
-    _socket!.onError((error) {
-      debugPrint('⚠️ Socket Error: $error');
-    });
-
-    _socket!.onConnectError((error) {
-      debugPrint('⚠️ Socket Connect Error: $error');
-    });
-
-    // Connect
-    _socket!.connect();
-  }
-
-  /// Send message with acknowledgment
-  void sendMessage({
-    required String senderId,
-    required String receiverId,
-    required String content,
-    String? tenantId,
-    Function(bool success, String? messageId)? onAck,
-  }) {
-    if (!isConnected) {
-      debugPrint('⚠️ Cannot send message: Socket not connected');
-      onAck?.call(false, null);
-      return;
-    }
-
-    final messageData = {
-      'senderId': senderId,
-      'receiverId': receiverId,
-      'content': content,
-      'tenantId': tenantId,
-      'timestamp': DateTime.now().toIso8601String(),
-    };
-
-    _socket!.emitWithAck('send_message', messageData, ack: (response) {
-      if (response != null && response['success'] == true) {
-        debugPrint('✅ Message sent successfully: ${response['messageId']}');
-        onAck?.call(true, response['messageId']);
-      } else {
-        debugPrint('❌ Message send failed');
-        onAck?.call(false, null);
-      }
-    });
-  }
-
-  /// Listen to incoming messages
-  void onMessage(Function(Map<String, dynamic>) callback) {
-    if (_socket == null) {
-      debugPrint('⚠️ Socket not initialized');
-      return;
-    }
-
+    // Listen for generic messages/notifications
     _socket!.on('receive_message', (data) {
-      debugPrint('📨 Message received: $data');
-      if (data is Map<String, dynamic>) {
-        callback(data);
-      }
+       if (!AppConfig.isProduction) debugPrint('📨 Global Message received: $data');
     });
+
+    // _socket!.connect(); // autoConnect is true, so this is redundant but harmless
   }
 
-  /// Listen to notifications
+  // Notification Listener
   void onNotification(Function(Map<String, dynamic>) callback) {
-    if (_socket == null) return;
-
-    _socket!.on('notification', (data) {
-      debugPrint('🔔 Notification received: $data');
-      if (data is Map<String, dynamic>) {
-        callback(data);
-      }
+    _socket?.on('notification', (data) {
+      if (data is Map<String, dynamic>) callback(data);
     });
   }
 
-  /// Listen to application updates
+  // Application Update Listener
   void onApplicationUpdate(Function(Map<String, dynamic>) callback) {
-    if (_socket == null) return;
-
-    _socket!.on('application_updated', (data) {
-      debugPrint('📋 Application updated: $data');
-      if (data is Map<String, dynamic>) {
-        callback(data);
-      }
+     _socket?.on('application_update', (data) {
+      if (data is Map<String, dynamic>) callback(data);
     });
   }
 
-  /// Remove specific event listener
-  void off(String event) {
-    _socket?.off(event);
+  // Join a specific conversation room
+  void joinChat(String conversationId) {
+    if (isConnected) {
+      _socket!.emit('join_chat', conversationId);
+    }
   }
 
-  /// Disconnect socket
+  // Leave a specific conversation room
+  void leaveChat(String conversationId) {
+    if (isConnected) {
+      _socket!.emit('leave_chat', conversationId);
+    }
+  }
+
+  // Listen for Support Messages
+  void onSupportMessage(Function(Map<String, dynamic>) callback) {
+    _socket?.on('receive_support_message', (data) {
+       if (data is Map<String, dynamic>) callback(data);
+    });
+  }
+
+  // Send Typing (Support)
+  void sendTyping({required String receiverId, String? role}) {
+     if (isConnected) {
+       _socket!.emit('typing', {
+         'receiverId': receiverId,
+         'role': role, // 'admin' or 'student'/'partner'
+       });
+     }
+  }
+
+  void sendStopTyping({required String receiverId, String? role}) {
+     if (isConnected) {
+       _socket!.emit('stop_typing', {
+         'receiverId': receiverId,
+         'role': role,
+       });
+     }
+  }
+  
+  void onTyping(Function(Map<String, dynamic>) callback) {
+    _socket?.on('typing', (data) => callback(data));
+  }
+  
+  void onStopTyping(Function(Map<String, dynamic>) callback) {
+    _socket?.on('stop_typing', (data) => callback(data));
+  }
+
   void disconnect() {
     if (_socket != null) {
-      debugPrint('🔌 Disconnecting socket');
       _socket!.disconnect();
       _socket!.dispose();
       _socket = null;
@@ -187,23 +136,9 @@ class SocketService {
       _currentUserId = null;
     }
   }
-
-  /// Reconnect socket
-  void reconnect() {
-    if (_socket != null && !isConnected) {
-      debugPrint('🔄 Reconnecting socket');
-      _socket!.connect();
+  void joinAdmin() {
+    if (isConnected) {
+      _socket!.emit('join_admin');
     }
-  }
-  /// Expose socket emit for custom events
-  void emit(String event, dynamic data) {
-    if (_socket != null && isConnected) {
-      _socket!.emit(event, data);
-    }
-  }
-
-  /// Expose socket on for custom events
-  void on(String event, Function(dynamic) callback) {
-    _socket?.on(event, (data) => callback(data));
   }
 }

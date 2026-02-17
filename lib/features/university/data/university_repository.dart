@@ -1,4 +1,4 @@
-import '../../../core/network/api_client.dart';
+import '../../../core/services/api_client.dart';
 import '../../../core/storage/secure_storage.dart';
 import 'models/university_model.dart';
 
@@ -38,25 +38,16 @@ class UniversityRepository {
   }
 
   Future<UniversityModel> createUniversity(Map<String, dynamic> data) async {
-    final token = await _storageService.getToken();
-    if (token == null) throw Exception('User not authenticated');
-
-    final response = await _apiClient.post('/universities', data, token: token);
+    final response = await _apiClient.post('/universities', data);
     return UniversityModel.fromJson(response);
   }
 
   Future<UniversityModel> updateUniversity(String id, Map<String, dynamic> data) async {
-    final token = await _storageService.getToken();
-    if (token == null) throw Exception('User not authenticated');
-
-    final response = await _apiClient.put('/universities/$id', data, token: token);
+    final response = await _apiClient.put('/universities/$id', data);
     return UniversityModel.fromJson(response);
   }
 
   Future<void> deleteUniversity(String id) async {
-    final token = await _storageService.getToken();
-    if (token == null) throw Exception('User not authenticated');
-
-    await _apiClient.delete('/universities/$id', token: token);
+    await _apiClient.delete('/universities/$id');
   }
 }

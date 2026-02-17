@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
 import '../../auth/presentation/auth_provider.dart';
 import '../../auth/data/models/user_model.dart';
 import '../../../core/design_system/design_system.dart';
 import '../../../core/widgets/premium_loading.dart';
+import '../../../core/services/api_client.dart';
 
 /// Admin User Management Screen
 class AdminUsersScreen extends StatefulWidget {
@@ -20,8 +19,6 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> with SingleTickerPr
   List<UserModel> _users = [];
   bool _isLoading = false;
   String _currentFilter = 'all';
-
-  final String baseUrl = 'http://10.0.2.2:5000/api';
 
   @override
   void initState() {
@@ -58,24 +55,20 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> with SingleTickerPr
   }
 
   Future<void> _fetchUsers() async {
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    if (authProvider.token == null) return;
-
     setState(() => _isLoading = true);
 
     try {
       final queryParams = <String, String>{};
       if (_currentFilter != 'all') queryParams['role'] = _currentFilter;
+      
+      // Construct query string manually or use ApiClient helper if available. 
+      // ApiClient.get takes endpoint string.
+      // We can use Uri to construct query string.
+      final uri = Uri(path: '/admin/users', queryParameters: queryParams.isEmpty ? null : queryParams);
+      
+      final data = await ApiClient().get(uri.toString());
 
-      final uri = Uri.parse('$baseUrl/admin/users').replace(queryParameters: queryParams);
-
-      final response = await http.get(
-        uri,
-        headers: {'Authorization': 'Bearer ${authProvider.token}'},
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
+      if (data != null && data['users'] != null) {
         setState(() {
           _users = (data['users'] as List).map((u) => UserModel.fromJson(u)).toList();
         });
@@ -83,57 +76,46 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> with SingleTickerPr
     } catch (e) {
       debugPrint('Error fetching users: $e');
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
   Future<void> _toggleUserStatus(UserModel user) async {
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    if (authProvider.token == null) return;
-
     try {
-      final response = await http.put(
-        Uri.parse('$baseUrl/admin/users/${user.id}/status'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer ${authProvider.token}',
-        },
-        body: json.encode({'isApproved': !user.isApproved}),
+      await ApiClient().put(
+        '/admin/users/${user.id}/status',
+        {'isApproved': !user.isApproved},
       );
 
-      if (response.statusCode == 200) {
-        _fetchUsers();
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('User ${!user.isApproved ? "activated" : "deactivated"} successfully')),
-          );
-        }
+      _fetchUsers();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('User ${!user.isApproved ? "activated" : "deactivated"} successfully')),
+        );
       }
     } catch (e) {
       debugPrint('Error toggling user status: $e');
+      if (mounted) {
+         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: ${e.toString().replaceAll('Exception: ', '')}')));
+      }
     }
   }
 
   Future<void> _deleteUser(UserModel user) async {
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    if (authProvider.token == null) return;
-
     try {
-      final response = await http.delete(
-        Uri.parse('$baseUrl/admin/users/${user.id}'),
-        headers: {'Authorization': 'Bearer ${authProvider.token}'},
-      );
+      await ApiClient().delete('/admin/users/${user.id}');
 
-      if (response.statusCode == 200) {
-        _fetchUsers();
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('User deleted successfully')),
-          );
-        }
+      _fetchUsers();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('User deleted successfully')),
+        );
       }
     } catch (e) {
       debugPrint('Error deleting user: $e');
+       if (mounted) {
+         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: ${e.toString().replaceAll('Exception: ', '')}')));
+      }
     }
   }
 

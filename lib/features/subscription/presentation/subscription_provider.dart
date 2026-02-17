@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/network/api_client.dart';
+import '../../../../core/services/api_client.dart';
 import '../../auth/presentation/auth_provider.dart';
 import '../data/models/subscription_model.dart';
 
@@ -14,16 +14,11 @@ class SubscriptionProvider with ChangeNotifier {
   String? get error => _error;
 
   Future<void> fetchSubscription(AuthProvider authProvider) async {
-    if (authProvider.token == null) return;
-    
     _isLoading = true;
     notifyListeners();
 
     try {
-      final data = await _apiClient.get(
-        '/subscriptions/me',
-        token: authProvider.token,
-      );
+      final data = await _apiClient.get('/subscriptions/me');
       _subscription = SubscriptionModel.fromJson(data);
     } catch (e) {
       _error = e.toString();
@@ -41,7 +36,6 @@ class SubscriptionProvider with ChangeNotifier {
       final data = await _apiClient.post(
         '/subscriptions/upgrade',
         {'plan': plan},
-        token: authProvider.token,
       );
       _subscription = SubscriptionModel.fromJson(data);
     } catch (e) {

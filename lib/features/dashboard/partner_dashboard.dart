@@ -4,6 +4,8 @@ import '../auth/presentation/auth_provider.dart';
 import '../university/presentation/university_provider.dart';
 import '../university/data/models/university_model.dart';
 import '../application/presentation/application_provider.dart';
+import '../chat/presentation/chat_provider.dart';
+import '../chat/presentation/chat_screen.dart';
 
 class PartnerDashboard extends StatefulWidget {
   const PartnerDashboard({super.key});
@@ -43,6 +45,11 @@ class _PartnerDashboardState extends State<PartnerDashboard> {
       appBar: AppBar(
         title: const Text('Partner Dashboard'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.chat_bubble_outline),
+            tooltip: 'Support Chat',
+            onPressed: () => _openSupportChat(context),
+          ),
           IconButton(
             icon: const Icon(Icons.logout),
             onPressed: () => Provider.of<AuthProvider>(context, listen: false).logout(),

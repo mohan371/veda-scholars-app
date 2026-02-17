@@ -1,58 +1,39 @@
+import 'package:equatable/equatable.dart';
 import '../../../auth/data/models/user_model.dart';
 
-class ConversationModel {
+class ConversationModel extends Equatable {
   final String id;
-  final List<UserModel> participants;
-  final MessagePreview? lastMessage;
-  final Map<String, int> unreadCounts;
-  final String status;
-  final DateTime updatedAt;
+  final UserModel? user; // Nullable if admin viewing list and user deleted, or simplified view
+  final String role;
+  final String? lastMessage;
+  final DateTime lastMessageAt;
+  final int unreadByAdmin;
+  final int unreadByUser;
 
-  ConversationModel({
+  const ConversationModel({
     required this.id,
-    required this.participants,
+    this.user,
+    required this.role,
     this.lastMessage,
-    required this.unreadCounts,
-    required this.status,
-    required this.updatedAt,
+    required this.lastMessageAt,
+    required this.unreadByAdmin,
+    required this.unreadByUser,
   });
 
   factory ConversationModel.fromJson(Map<String, dynamic> json) {
     return ConversationModel(
-      id: json['_id'],
-      participants: (json['participants'] as List?)
-              ?.map((p) => UserModel.fromJson(p))
-              .toList() ??
-          [],
-      lastMessage: json['lastMessage'] != null
-          ? MessagePreview.fromJson(json['lastMessage'])
-          : null,
-      unreadCounts: Map<String, int>.from(json['unreadCounts'] ?? {}),
-      status: json['status'] ?? 'active',
-      updatedAt: DateTime.parse(json['updatedAt']),
+      id: json['_id'] ?? '',
+      user: json['user'] != null ? UserModel.fromJson(json['user']) : null,
+      role: json['role'] ?? 'student',
+      lastMessage: json['lastMessage'],
+      lastMessageAt: json['lastMessageAt'] != null 
+          ? DateTime.parse(json['lastMessageAt']) 
+          : DateTime.now(),
+      unreadByAdmin: json['unreadByAdmin'] ?? 0,
+      unreadByUser: json['unreadByUser'] ?? 0,
     );
   }
-}
 
-class MessagePreview {
-  final String content;
-  final String senderId;
-  final DateTime createdAt;
-  final String type;
-
-  MessagePreview({
-    required this.content,
-    required this.senderId,
-    required this.createdAt,
-    required this.type,
-  });
-
-  factory MessagePreview.fromJson(Map<String, dynamic> json) {
-    return MessagePreview(
-      content: json['content'] ?? '',
-      senderId: json['sender'] is Map ? json['sender']['_id'] : json['sender'],
-      createdAt: DateTime.parse(json['createdAt']),
-      type: json['type'] ?? 'text',
-    );
-  }
+  @override
+  List<Object?> get props => [id, user, role, lastMessage, lastMessageAt, unreadByAdmin, unreadByUser];
 }

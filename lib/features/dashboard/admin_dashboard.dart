@@ -6,6 +6,7 @@ import '../auth/data/models/user_model.dart';
 import '../university/presentation/university_provider.dart';
 import '../application/presentation/application_provider.dart';
 import 'presentation/admin_provider.dart';
+import '../../chat/presentation/pages/admin_chat_dashboard.dart';
 
 class AdminDashboard extends StatefulWidget {
   const AdminDashboard({super.key});
@@ -32,6 +33,15 @@ class _AdminDashboardState extends State<AdminDashboard> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Admin Dashboard'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.chat),
+            tooltip: 'Support Messages',
+            onPressed: () {
+               Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminChatListScreen()));
+            },
+          ),
+        ],
       ),
       body: _buildOverview(),
     );

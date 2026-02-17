@@ -1,4 +1,4 @@
-import '../../../core/network/api_client.dart';
+import '../../../core/services/api_client.dart';
 import '../../../core/storage/secure_storage.dart';
 import '../data/models/user_model.dart';
 
@@ -42,7 +42,7 @@ class AuthRepository {
     final token = await _storageService.getToken();
     if (token == null) throw Exception('User not authenticated');
 
-    final response = await _apiClient.get('/auth/me', token: token);
+    final response = await _apiClient.get('/auth/me');
     // Be careful here: getMe returns the user object directly, but our login returns object with token.
     // We need to ensure UserModel handles this partial data or we attach the token manually.
     final user = UserModel.fromJson(response);
@@ -58,10 +58,7 @@ class AuthRepository {
     return await _storageService.getRole();
   }
   Future<List<UserModel>> getUsers() async {
-    final token = await _storageService.getToken();
-    if (token == null) throw Exception('User not authenticated');
-
-    final response = await _apiClient.get('/auth/users', token: token);
+    final response = await _apiClient.get('/auth/users');
     if (response is List) {
       return response.map((e) => UserModel.fromJson(e)).toList();
     }
@@ -69,9 +66,6 @@ class AuthRepository {
   }
 
   Future<void> approvePartner(String userId) async {
-    final token = await _storageService.getToken();
-    if (token == null) throw Exception('User not authenticated');
-
-    await _apiClient.put('/auth/approve/$userId', {}, token: token);
+    await _apiClient.put('/auth/approve/$userId', {});
   }
 }
