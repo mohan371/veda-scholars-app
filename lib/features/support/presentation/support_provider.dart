@@ -80,8 +80,12 @@ class SupportProvider extends ChangeNotifier {
     if (message.trim().isEmpty) return false;
     try {
       final newMessage = await _repository.sendUserMessage(message);
-      _myMessages.add(newMessage);
-      notifyListeners();
+      
+      // Check if message already added via Socket
+      if (!_myMessages.any((m) => m.id == newMessage.id)) {
+        _myMessages.add(newMessage);
+        notifyListeners();
+      }
       return true;
     } catch (e) {
       _error = e.toString().replaceAll('Exception: ', '');
@@ -127,8 +131,12 @@ class SupportProvider extends ChangeNotifier {
     if (message.trim().isEmpty) return false;
     try {
       final newMessage = await _repository.adminReply(conversationId, message);
-      _adminMessages.add(newMessage);
-      notifyListeners();
+      
+      // Check if message already added via Socket
+      if (!_adminMessages.any((m) => m.id == newMessage.id)) {
+        _adminMessages.add(newMessage);
+        notifyListeners();
+      }
       return true;
     } catch (e) {
       _error = e.toString().replaceAll('Exception: ', '');

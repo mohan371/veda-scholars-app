@@ -1,6 +1,8 @@
 flutter_native_splash:
   color: "#0B1F3A" # Deep Navy
   image: assets/logo/splash_premium.png
+  ios: true
+  android: true
   android_12:
     image: assets/logo/splash_android12_safe.png
     color: "#0B1F3A"

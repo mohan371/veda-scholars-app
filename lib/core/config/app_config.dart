@@ -5,7 +5,7 @@ class AppConfig {
   static const String socketUrl =
       'https://veda-scholars-backend.onrender.com';
 
-  static const Duration requestTimeout = Duration(seconds: 40);
+  static const Duration requestTimeout = Duration(seconds: 60);
 
   static const int maxRetries = 2;
   

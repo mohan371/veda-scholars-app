@@ -3,12 +3,34 @@ import 'package:provider/provider.dart';
 import '../../../core/design_system/design_system.dart';
 import '../../auth/presentation/auth_provider.dart';
 
-class AdminDashboardScreen extends StatelessWidget {
+class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
 
   @override
+  State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
+}
+
+class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() => 
+      context.read<AuthProvider>().fetchSystemStats()
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final user = context.watch<AuthProvider>().user;
+    final authProvider = context.watch<AuthProvider>();
+    final user = authProvider.user;
+    final stats = authProvider.dashboardStats?['overview'];
+
+    // Default values if loading or null
+    final totalUsers = stats?['totalUsers']?.toString() ?? '...';
+    // Revenue is placeholder for now as per plan
+    final activeRevenue = '\$0.0k'; 
+    final openTickets = stats?['openTickets']?.toString() ?? '0';
+    final pendingPartners = stats?['pendingPartners']?.toString() ?? '0';
     
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -94,31 +116,32 @@ class AdminDashboardScreen extends StatelessWidget {
                     _buildStatCard(
                       context,
                       'Total Users',
-                      '1,245',
+                      totalUsers,
                       Icons.people_outline,
                       Colors.blue,
                     ),
                     _buildStatCard(
                       context,
                       'Active Revenue',
-                      '\$45.2k',
+                      activeRevenue,
                       Icons.attach_money,
                       Colors.green,
                     ),
                     _buildStatCard(
                       context,
                       'Support Tickets',
-                      '12 Open',
+                      '$openTickets Open',
                       Icons.confirmation_number_outlined,
                       Colors.orange,
-                      isAlert: true,
+                      isAlert: int.tryParse(openTickets) != null && int.parse(openTickets) > 0,
                     ),
                     _buildStatCard(
                       context,
                       'Partner Requests',
-                      '5 Pending',
+                      '$pendingPartners Pending',
                       Icons.handshake_outlined,
                       Colors.purple,
+                      isAlert: int.tryParse(pendingPartners) != null && int.parse(pendingPartners) > 0,
                     ),
                   ],
                 ),
@@ -209,17 +232,22 @@ class AdminDashboardScreen extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                value,
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: color,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: color,
+                  ),
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 12,
                   color: Colors.grey[600],

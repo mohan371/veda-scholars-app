@@ -21,9 +21,10 @@ class _AppRootState extends State<AppRoot> {
   void initState() {
     super.initState();
     _checkOnboardingStatus();
-    // Check auth status on app start
+    // Check auth status on app start - capture provider before async gap
+    final authProvider = context.read<AuthProvider>();
     Future.microtask(() {
-      context.read<AuthProvider>().checkAuthStatus();
+      authProvider.checkAuthStatus();
     });
   }
 
@@ -38,6 +39,7 @@ class _AppRootState extends State<AppRoot> {
 
   @override
   Widget build(BuildContext context) {
+    // Show spinner only while checking SharedPreferences (instant, local)
     if (_checkingOnboarding) {
       return const Scaffold(
         body: Center(child: CircularProgressIndicator()),
@@ -50,8 +52,11 @@ class _AppRootState extends State<AppRoot> {
 
     return Consumer<AuthProvider>(
       builder: (context, auth, _) {
-        if (auth.isLoading) {
-          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        // Show spinner only during startup session restore (not during login)
+        if (auth.isInitializing) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
         }
 
         if (!auth.isAuthenticated) {
@@ -59,7 +64,7 @@ class _AppRootState extends State<AppRoot> {
         }
 
         final role = auth.user?.role;
-        
+
         if (role == 'student') {
           return const StudentShell();
         } else if (role == 'partner') {

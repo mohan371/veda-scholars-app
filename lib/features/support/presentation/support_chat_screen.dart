@@ -46,9 +46,15 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
     }
   }
 
+  bool _isSending = false;
+
   void _sendMessage() async {
     final text = _controller.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty || _isSending) return;
+
+    setState(() {
+      _isSending = true;
+    });
 
     final provider = context.read<SupportProvider>();
     bool success;
@@ -61,9 +67,14 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
       success = await provider.sendUserMessage(text);
     }
 
-    if (success) {
-      _controller.clear();
-      _scrollToBottom();
+    if (mounted) {
+      setState(() {
+        _isSending = false;
+      });
+      if (success) {
+        _controller.clear();
+        _scrollToBottom();
+      }
     }
   }
 
@@ -137,6 +148,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                   Expanded(
                     child: TextField(
                       controller: _controller,
+                      enabled: !_isSending,
                       decoration: InputDecoration(
                         hintText: "Type a message...",
                         filled: true,
@@ -152,11 +164,17 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                   ),
                   const SizedBox(width: 8),
                   GestureDetector(
-                    onTap: _sendMessage,
+                    onTap: _isSending ? null : _sendMessage,
                     child: CircleAvatar(
-                      backgroundColor: AppColors.premiumGold,
+                      backgroundColor: _isSending ? Colors.grey : AppColors.premiumGold,
                       radius: 24,
-                      child: const Icon(Icons.send, color: Colors.white, size: 20),
+                      child: _isSending 
+                          ? const SizedBox(
+                              width: 20, 
+                              height: 20, 
+                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)
+                            )
+                          : const Icon(Icons.send, color: Colors.white, size: 20),
                     ),
                   ),
                 ],

@@ -67,6 +67,7 @@ class SocketService {
 
   // Notification Listener
   void onNotification(Function(Map<String, dynamic>) callback) {
+    _socket?.off('notification');
     _socket?.on('notification', (data) {
       if (data is Map<String, dynamic>) callback(data);
     });
@@ -74,6 +75,7 @@ class SocketService {
 
   // Application Update Listener
   void onApplicationUpdate(Function(Map<String, dynamic>) callback) {
+    _socket?.off('application_update');
      _socket?.on('application_update', (data) {
       if (data is Map<String, dynamic>) callback(data);
     });
@@ -95,6 +97,7 @@ class SocketService {
 
   // Listen for Support Messages
   void onSupportMessage(Function(Map<String, dynamic>) callback) {
+    _socket?.off('receive_support_message');
     _socket?.on('receive_support_message', (data) {
        if (data is Map<String, dynamic>) callback(data);
     });
@@ -120,10 +123,12 @@ class SocketService {
   }
   
   void onTyping(Function(Map<String, dynamic>) callback) {
+    _socket?.off('typing');
     _socket?.on('typing', (data) => callback(data));
   }
   
   void onStopTyping(Function(Map<String, dynamic>) callback) {
+    _socket?.off('stop_typing');
     _socket?.on('stop_typing', (data) => callback(data));
   }
 

@@ -107,7 +107,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                             TextSpan(
                               text: 'Empowering Your Journey\n',
                               style: TextStyle(
-                                color: AppColors.primaryNavy,
+                                color: Theme.of(context).textTheme.headlineMedium?.color ?? AppColors.primaryNavy,
                               ),
                             ),
                             TextSpan(

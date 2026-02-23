@@ -68,4 +68,9 @@ class AuthRepository {
   Future<void> approvePartner(String userId) async {
     await _apiClient.put('/auth/approve/$userId', {});
   }
+
+  Future<Map<String, dynamic>> getSystemStats() async {
+    final response = await _apiClient.get('/auth/admin/stats');
+    return response;
+  }
 }
